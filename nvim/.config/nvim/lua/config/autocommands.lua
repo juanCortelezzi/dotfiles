@@ -21,7 +21,11 @@ vim.api.nvim_create_autocmd({ "VimResized" }, {
   desc = "Resize split if window is resized",
   group = augroup("resize_splits"),
   callback = function()
-    vim.cmd("tabdo wincmd =")
+    for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
+      vim.api.nvim_win_call(vim.api.nvim_tabpage_get_win(tab), function()
+        vim.cmd("wincmd =")
+      end)
+    end
   end,
 })
 
@@ -29,19 +33,11 @@ vim.api.nvim_create_autocmd("FileType", {
   desc = "close some filetypes with <q>",
   group = augroup("close_with_q"),
   pattern = {
-    "PlenaryTestPopup",
-    "help",
-    "lspinfo",
-    "man",
-    "notify",
-    "qf",
-    "spectre_panel",
-    "startuptime",
-    "tsplayground",
-    "neotest-output",
     "checkhealth",
-    "neotest-summary",
-    "neotest-output-panel",
+    "help",
+    "man",
+    "qf",
+    "startuptime",
   },
   callback = function(event)
     vim.bo[event.buf].buflisted = false

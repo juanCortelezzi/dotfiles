@@ -14,7 +14,7 @@ return {
         bash = { "shfmt" },
         zig = { "zigfmt" },
         ocaml = { "ocamlformat" },
-        terraform = { "terraform" },
+        terraform = { "terraform_fmt" },
       },
       default_format_opts = {
         timeout_ms = 3000,

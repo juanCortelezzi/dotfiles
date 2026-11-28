@@ -3,21 +3,25 @@
 ---@param rhs string|function
 ---@param opts? vim.keymap.set.Opts
 local function map(mode, lhs, rhs, opts)
-  local keys = require("lazy.core.handler").handlers.keys
-  ---@cast keys LazyKeysHandler
-  -- do not create the keymap if a lazy keys handler exists
-  local lazyKey = keys.parse({ lhs, mode = mode })
-  if keys.active[lazyKey.id] then
-    vim.print("keymap '" .. lazyKey.id .. "' is already in use!!")
+  local free_modes = {}
+  for _, m in ipairs(type(mode) == "table" and mode or { mode }) do
+    if vim.fn.maparg(lhs, m) == "" then
+      table.insert(free_modes, m)
+    else
+      vim.notify(
+        ("keymap '%s' in mode '%s' is already in use"):format(lhs, m),
+        vim.log.levels.WARN
+      )
+    end
+  end
+
+  if #free_modes == 0 then
     return
   end
 
   opts = opts or {}
   opts.silent = opts.silent ~= false
-  if opts.remap then
-    opts.remap = nil
-  end
-  vim.keymap.set(mode, lhs, rhs, opts)
+  vim.keymap.set(free_modes, lhs, rhs, opts)
 end
 
 -- Resize window using <ctrl> arrow keys
@@ -45,37 +49,13 @@ map(
 
 -- https://github.com/mhinz/vim-galore#saner-behavior-of-n-and-n
 map(
-  "n",
-  "n",
-  "'Nn'[v:searchforward]",
-  { expr = true, desc = "Next search result" }
-)
-map(
-  "x",
+  { "n", "x", "o" },
   "n",
   "'Nn'[v:searchforward]",
   { expr = true, desc = "Next search result" }
 )
 map(
-  "o",
-  "n",
-  "'Nn'[v:searchforward]",
-  { expr = true, desc = "Next search result" }
-)
-map(
-  "n",
-  "N",
-  "'nN'[v:searchforward]",
-  { expr = true, desc = "Prev search result" }
-)
-map(
-  "x",
-  "N",
-  "'nN'[v:searchforward]",
-  { expr = true, desc = "Prev search result" }
-)
-map(
-  "o",
+  { "n", "x", "o" },
   "N",
   "'nN'[v:searchforward]",
   { expr = true, desc = "Prev search result" }

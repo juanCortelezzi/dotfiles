@@ -24,7 +24,7 @@ return vim.tbl_map(
   ---@return LazyPluginSpec
   function(c)
     if c.name ~= colorscheme then
-      return vim.tbl_extend("force", c, { event = "VeryLazy" })
+      return vim.tbl_extend("force", c, { lazy = true })
     end
 
     ---@type LazyPluginSpec

@@ -85,7 +85,7 @@ end
 ---@type LazySpec
 return {
   "nvim-telescope/telescope.nvim",
-  tag = "v0.2.1",
+  version = "*",
   dependencies = {
     "nvim-lua/plenary.nvim",
     { "nvim-tree/nvim-web-devicons", optional = true },

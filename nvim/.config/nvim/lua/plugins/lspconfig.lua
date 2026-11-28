@@ -52,35 +52,6 @@ local function on_attach(client, bufnr)
   end, { buffer = bufnr, desc = "Jump to next diagnostic" })
 end
 
----@return lsp.ClientCapabilities
-local function get_cmp_capabilities()
-  local has_blink, blink = pcall(require, "blink.cmp")
-  local has_cmp, cmp = pcall(require, "cmp_nvim_lsp")
-  assert(
-    not (has_blink and has_cmp),
-    "can not have both blink-cmp and nvim-cmp at the same time"
-  )
-
-  if has_blink then
-    return blink.get_lsp_capabilities()
-  end
-
-  if has_cmp then
-    return cmp.default_capabilities()
-  end
-
-  return {}
-end
-
-local function get_capabilities()
-  return vim.tbl_deep_extend(
-    "force",
-    {},
-    vim.lsp.protocol.make_client_capabilities(),
-    get_cmp_capabilities()
-  )
-end
-
 ---@type LazySpec
 return {
   {
@@ -94,7 +65,7 @@ return {
     "folke/lazydev.nvim",
     ft = "lua",
     cmd = "LazyDev",
-    version = "v1.9.0",
+    version = "*",
     opts = {
       library = {
         "lazy.nvim",
@@ -117,10 +88,10 @@ return {
       "neovim/nvim-lspconfig",
       "mason-org/mason.nvim",
       { "saghen/blink.cmp", optional = true },
-      { "hrsh7th/nvim-cmp", optional = true },
     },
     opts = {
-      automatic_enable = true,
+      ensure_installed = { "tsc", "lua_ls", "oxlint", "stylua" },
+      automatic_enable = { exclude = { "stylua", "ts_ls" } },
     },
 
     init = function()
@@ -135,11 +106,6 @@ return {
         severity_sort = true,
       })
 
-      -- default config
-      vim.lsp.config("*", {
-        capabilities = get_capabilities(),
-      })
-
       vim.api.nvim_create_autocmd("LspAttach", {
         group = vim.api.nvim_create_augroup("user.lsp", { clear = true }),
         callback = function(event)
@@ -147,17 +113,6 @@ return {
           on_attach(client, event.buf)
         end,
       })
-
-      -- redefine filetypes
-      vim.lsp.config.ts_ls = {
-        filetypes = {
-          "typescript",
-          "typescriptreact",
-          "typescript.tsx",
-          "mdx",
-          "javascript",
-        },
-      }
 
       vim.lsp.config.nextls = {
         cmd = { "nextls", "--stdio" },
@@ -173,75 +128,11 @@ return {
       }
 
       vim.lsp.config.tailwindcss = {
-        filetypes = {
-          "typescript",
-          "typescriptreact",
-          "typescript.tsx",
-          "astro",
-          "javascript",
-          "svelte",
-          "elixir",
-          "heex",
-        },
         settings = {
           tailwindCSS = {
             experimental = {
               classRegex = {
                 { "tv\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]" },
-              },
-            },
-          },
-        },
-      }
-
-      vim.lsp.config.jdtls = {
-
-        ---@param dispatchers? vim.lsp.rpc.Dispatchers
-        ---@param config vim.lsp.ClientConfig
-        cmd = function(dispatchers, config)
-          local cache_dir = vim.fn.stdpath("cache")
-          local data_dir = vim.fs.joinpath(cache_dir, "/jdtls/workspace")
-          if config.root_dir then
-            local project_name = vim.fn.fnamemodify(config.root_dir, ":p:h:t")
-            data_dir = vim.fs.joinpath(data_dir, project_name)
-          end
-
-          local lombok_jar = vim.fn.expand("$MASON/share/jdtls/lombok.jar")
-
-          local config_cmd = {
-            "jdtls",
-            "-data",
-            data_dir,
-            string.format("--jvm-arg=-javaagent:%s", lombok_jar),
-          }
-
-          return vim.lsp.rpc.start(config_cmd, dispatchers, {
-            cwd = config.cmd_cwd,
-            env = config.cmd_env,
-            detached = config.detached,
-          })
-        end,
-        settings = {
-          java = {
-            configuration = {
-              -- See https://github.com/eclipse/eclipse.jdt.ls/wiki/Running-the-JAVA-LS-server-from-the-command-line#initialize-request
-              -- And search for `interface RuntimeOption`
-              -- The `name` is NOT arbitrary, but must match one of the elements from `enum ExecutionEnvironment` in the link above
-              runtimes = {
-                {
-                  name = "JavaSE-21",
-                  path = vim.fs.joinpath(
-                    vim.env.SDKMAN_DIR,
-                    "candidates/java/21.0.9-tem/"
-                  ),
-                },
-                {
-                  name = "JavaSE-25",
-                  path = vim.fs.joinpath(
-                    vim.env.SDKMAN_DIR,
-                    "candidates/java/25.0.1-tem/"
-                  ),
-                },
               },
             },
           },

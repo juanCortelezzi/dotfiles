@@ -17,7 +17,7 @@ opt.mouse = "a" -- Enable mouse mode
 opt.pumblend = 10 -- Enable popup pseudo-transparency
 opt.pumheight = 10 -- Max number of entries in a popup
 opt.smartindent = true
-opt.termguicolors = true -- Enable true color support
+-- opt.termguicolors = true -- Neovim default: detected from the terminal
 opt.timeoutlen = 300 -- Timeout for keymaps
 opt.undofile = true
 opt.undolevels = 10000
@@ -56,15 +56,14 @@ opt.shiftround = true -- Round < and > to shiftwidth
 opt.expandtab = true -- Use spaces instead of tabs.
 
 -- Set ripgrep
-opt.grepformat = "%f:%l:%c:%m"
+-- opt.grepformat = "%f:%l:%c:%m" -- Neovim default
 opt.grepprg = "rg --vimgrep"
 
 -- Set search
 opt.ignorecase = true
 opt.smartcase = true
 
--- Not sure what this is but LazyVim has it...
-opt.inccommand = "nosplit"
+-- opt.inccommand = "nosplit" -- Neovim default
 -- opt.updatetime = 200 -- Save to disk after timeout of no writing
 opt.wildmode = "longest:full,full" -- Command-line completion mode
 opt.sessionoptions = { "buffers", "curdir", "tabpages", "winsize" }
