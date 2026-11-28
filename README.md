@@ -1,12 +1,7 @@
 # Dotfiles
-## This are my dotfiles for a lot of programs that I use on Linux.
 
-- nvim
-- zsh
-- bash
-- tmux
-- xorg
-- alacritty
-- lf file manager
+This is my dotfiles directory, it contains all my personal configuration of the software that I use
+day to day.
 
-#### Use GNU [stow](https://www.gnu.org/software/stow/) to selectively symlink the configs as you need
+I use GNU [stow](https://www.gnu.org/software/stow/) to selectively symlink the configs as I need
+them.
