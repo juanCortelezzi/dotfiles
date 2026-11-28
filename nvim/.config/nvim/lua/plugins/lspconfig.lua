@@ -65,7 +65,6 @@ return {
     "folke/lazydev.nvim",
     ft = "lua",
     cmd = "LazyDev",
-    version = "*",
     opts = {
       library = {
         "lazy.nvim",
@@ -126,6 +125,10 @@ return {
         },
         root_markers = { "mix.exs", ".git" },
       }
+
+      vim.lsp.config("lua_ls", {
+        settings = { Lua = { codeLens = { enable = false } } },
+      })
 
       vim.lsp.config.tailwindcss = {
         settings = {
