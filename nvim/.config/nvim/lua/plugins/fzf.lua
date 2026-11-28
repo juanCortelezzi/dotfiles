@@ -7,7 +7,7 @@ return {
   ---@module "fzf-lua"
   ---@type fzf-lua.Config|{}
   ---@diagnostic disable: missing-fields
-  opts = {"telescope"},
+  opts = { "telescope" },
   ---@diagnostic enable: missing-fields
   keys = {
     {
@@ -17,5 +17,5 @@ return {
       end,
       desc = "Telescope find files",
     },
-  }
+  },
 }
