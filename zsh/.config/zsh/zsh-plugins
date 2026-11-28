@@ -14,11 +14,14 @@ failed=0
 
 say() { print -r -- "$1: $2" }
 fail() { print -ru2 -- "$1: $2"; failed=1 }
+is_checkout() { [[ $(git -C "$1" rev-parse --show-toplevel 2>/dev/null) == ${1:A} ]] }
 
 clone() {
   local repo=$1 dir=$plugins/${1:t}
-  if [[ -e $dir ]]; then
+  if is_checkout "$dir"; then
     say ${repo:t} present
+  elif [[ -e $dir ]]; then
+    fail ${repo:t} "$dir is not a git checkout, remove it and rerun"
   elif git clone --quiet "https://github.com/$repo.git" "$dir"; then
     say ${repo:t} installed
   else
@@ -27,18 +30,25 @@ clone() {
 }
 
 pull() {
-  local repo=$1 dir=$plugins/${1:t} before after
+  local repo=$1 dir=$plugins/${1:t} changes before after
   [[ -e $dir ]] || { clone $repo; return }
-  if [[ -n $(git -C "$dir" status --porcelain) ]]; then
+  if ! is_checkout "$dir"; then
+    fail ${repo:t} "$dir is not a git checkout, skipped"
+    return
+  fi
+  if ! changes=$(git -C "$dir" status --porcelain) || ! before=$(git -C "$dir" rev-parse --short HEAD); then
+    fail ${repo:t} "cannot read git state, skipped"
+    return
+  fi
+  if [[ -n $changes ]]; then
     fail ${repo:t} "has local changes, skipped"
     return
   fi
-  before=$(git -C "$dir" rev-parse --short HEAD)
   if ! git -C "$dir" pull --quiet --ff-only; then
     fail ${repo:t} "cannot fast-forward, skipped"
     return
   fi
-  after=$(git -C "$dir" rev-parse --short HEAD)
+  after=$(git -C "$dir" rev-parse --short HEAD) || after=unknown
   [[ $before == $after ]] && say ${repo:t} "up to date" || say ${repo:t} "updated $before..$after"
 }
 

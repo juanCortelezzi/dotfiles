@@ -10,9 +10,11 @@ setopt hist_reduce_blanks
 unsetopt share_history
 
 ZSH_CACHE_HOME="$XDG_CACHE_HOME/zsh"
+ZSH_STATE_HOME="$XDG_STATE_HOME/zsh"
 ZSH_PLUGIN_HOME="$XDG_DATA_HOME/zsh/plugins"
 [[ -d $ZSH_CACHE_HOME ]] || mkdir -p "$ZSH_CACHE_HOME"
-HISTFILE="$ZSH_CACHE_HOME/zhistory"
+[[ -d $ZSH_STATE_HOME ]] || mkdir -p "$ZSH_STATE_HOME"
+HISTFILE="$ZSH_STATE_HOME/history"
 HISTSIZE=50000
 SAVEHIST=50000
 
@@ -34,7 +36,7 @@ zstyle ':completion:*' matcher-list '' 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*' 
 zstyle ':completion:*' use-cache on
 zstyle ':completion:*' cache-path "$ZSH_CACHE_HOME/.zcache"
 autoload -Uz compinit
-compinit -d "$ZSH_CACHE_HOME/zcompdump-$ZSH_VERSION"
+compinit -i -d "$ZSH_CACHE_HOME/zcompdump-$ZSH_VERSION"
 _comp_options+=(globdots)
 
 [[ -f $ZDOTDIR/zsh-aliases ]] && source "$ZDOTDIR/zsh-aliases"
@@ -59,8 +61,8 @@ bindkey -M viins '^H' backward-delete-char
 
 for keymap in viins vicmd; do
   bindkey -M $keymap '^M' accept-line
-  bindkey -M $keymap '^K' up-line-or-beginning-search
-  bindkey -M $keymap '^J' down-line-or-beginning-search
+  bindkey -M $keymap '^P' up-line-or-beginning-search
+  bindkey -M $keymap '^N' down-line-or-beginning-search
   bindkey -M $keymap '^E' edit-command-line
   bindkey -M $keymap '\e[A' up-line-or-history
   bindkey -M $keymap '\eOA' up-line-or-history
@@ -86,7 +88,7 @@ add-zle-hook-widget keymap-select cursor-shape
 add-zle-hook-widget line-finish cursor-reset
 
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
-ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=20
+ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=100
 if [[ -f $ZSH_PLUGIN_HOME/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
   source "$ZSH_PLUGIN_HOME/zsh-autosuggestions/zsh-autosuggestions.zsh"
 else

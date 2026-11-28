@@ -40,7 +40,7 @@ enter() { key 0d; }
 run() { typ "$1"; enter; }
 expect() { until_ok "${3:-5000}" has "$1" "${2:-1}"; }
 
-BS=7f ESC=1b TAB=09 CTRL_C=03 CTRL_K=0b CTRL_J=0a
+BS=7f ESC=1b TAB=09 CTRL_C=03 CTRL_P=10 CTRL_N=0e LF=0a
 UP_CSI='1b 5b 41' UP_SS3='1b 4f 41' DOWN_CSI='1b 5b 42' DOWN_SS3='1b 4f 42' RIGHT='1b 5b 43'
 
 boot() {
@@ -267,11 +267,11 @@ sc_start_elsewhere() {
 sc_zdotdir_untouched() {
   local h=/tmp/zdot-home before after
   rm -rf "$h"
-  mkdir -p "$h/.local/share" "$h/.cache"
+  mkdir -p "$h/.local/share"
   cp -R /dotfiles/zsh/. "$h/"
   ln -s "$HOME/.local/share/zsh" "$h/.local/share/zsh"
   before=$(ls -lAR --full-time "$h/.config/zsh")
-  spawn "$1" env HOME="$h" zsh -l
+  spawn "$1" env -u XDG_CONFIG_HOME -u XDG_DATA_HOME HOME="$h" XDG_STATE_HOME="$h/st" XDG_CACHE_HOME="$h/ca" zsh -l
   wait_prompt 20000 || return 1
   run 'print -r -- zd1'; expect zd1 || return 1
   typ 'print -r -- ~/.zshe'; key $TAB; sleep 0.3; enter
@@ -281,7 +281,27 @@ sc_zdotdir_untouched() {
   until_ok 5000 eval '! t has-session -t "$S" 2>/dev/null' || { why="shell did not exit"; return 1; }
   after=$(ls -lAR --full-time "$h/.config/zsh")
   [[ $before == "$after" ]] || { why="ZDOTDIR changed"; return 1; }
-  [[ -s $h/.cache/zsh/zhistory ]] && compgen -G "$h/.cache/zsh/zcompdump-*" >/dev/null || { why="history or zcompdump not in \$XDG_CACHE_HOME/zsh: $(ls -A "$h/.cache/zsh" | tr '\n' ' ')"; return 1; }
+  [[ -s $h/st/zsh/history ]] || { why="history not in \$XDG_STATE_HOME/zsh: $(ls -A "$h/st/zsh" 2>&1 | tr '\n' ' ')"; return 1; }
+  compgen -G "$h/ca/zsh/zcompdump-*" >/dev/null || { why="zcompdump not in \$XDG_CACHE_HOME/zsh: $(ls -A "$h/ca/zsh" 2>&1 | tr '\n' ' ')"; return 1; }
+  [[ ! -e $h/.local/state && ! -e $h/.cache ]] || { why="wrote to the default XDG folders: $(ls -dA "$h/.local/state" "$h/.cache" 2>/dev/null | tr '\n' ' ')"; return 1; }
+}
+
+sc_zdotdir_preset() {
+  local h=/tmp/zpre-home out
+  rm -rf "$h"
+  mkdir -p "$h/.local/share"
+  cp -R /dotfiles/zsh/. "$h/"
+  ln -s "$HOME/.local/share/zsh" "$h/.local/share/zsh"
+  out=$(env -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME HOME="$h" ZDOTDIR="$h/.config/zsh" \
+    zsh -i -c 'print -r -- $ZDOTDIR $HISTFILE $EDITOR' 2>&1 </dev/null) || { why="exit $?: $(tr '\n' ' ' <<<"$out")"; return 1; }
+  [[ $out == "$h/.config/zsh $h/.local/state/zsh/history nvim" ]] || { why="output: $(tr '\n' ' ' <<<"$out")"; return 1; }
+  compgen -G "$h/.cache/zsh/zcompdump-*" >/dev/null || { why="zcompdump not in $h/.cache/zsh"; return 1; }
+}
+
+sc_path_unique() {
+  local dups
+  dups=$(PATH=/usr/bin:/usr/bin:/bin zsh -l -c 'zsh -l -c "zsh -c \"print -rl -- \\\$path\""' | sort | uniq -d)
+  [[ -z $dups ]] || { why="duplicates: $(tr '\n' ' ' <<<"$dups")"; return 1; }
 }
 
 sc_focus_events() {
@@ -364,21 +384,27 @@ sc_down() {
   expect "dn2-$3" 2 && has "dn1-$3" && ! has "dn1-$3" 2 || { why="Down did not move to the newer entry"; return 1; }
 }
 
-sc_ctrl_k() {
+sc_ctrl_p() {
   fresh "$1" "$2" || return 1
-  run 'print -r -- ck1'; expect ck1 || return 1
-  run 'echo ck-other'; expect ck-other || return 1
-  typ print; key $CTRL_K; sleep 0.1; enter
-  expect ck1 2 || { why="prefix search did not recall 'print -r -- ck1'"; return 1; }
+  run 'print -r -- cp1'; expect cp1 || return 1
+  run 'echo cp-other'; expect cp-other || return 1
+  typ print; key $CTRL_P; sleep 0.1; enter
+  expect cp1 2 || { why="prefix search did not recall 'print -r -- cp1'"; return 1; }
 }
 
-sc_ctrl_j() {
+sc_ctrl_n() {
   fresh "$1" "$2" || return 1
-  run 'print -r -- cj1'; expect cj1 || return 1
-  run 'print -r -- cj2'; expect cj2 || return 1
-  run 'echo cj-other'; expect cj-other || return 1
-  typ print; key $CTRL_K; sleep 0.1; key $CTRL_K; sleep 0.1; key $CTRL_J; sleep 0.1; enter
-  expect cj2 2 && ! has cj1 2 || { why="^j did not move forward through prefix matches"; return 1; }
+  run 'print -r -- cn1'; expect cn1 || return 1
+  run 'print -r -- cn2'; expect cn2 || return 1
+  run 'echo cn-other'; expect cn-other || return 1
+  typ print; key $CTRL_P; sleep 0.1; key $CTRL_P; sleep 0.1; key $CTRL_N; sleep 0.1; enter
+  expect cn2 2 && ! has cn1 2 || { why="^n did not move forward through prefix matches"; return 1; }
+}
+
+sc_line_feed() {
+  fresh "$1" "$2" || return 1
+  typ 'print -r -- lf$((6*7))'; key $LF
+  expect lf42 || { why="^j did not run the line"; return 1; }
 }
 
 sc_enter() {
@@ -464,7 +490,9 @@ startup_checks
 check "startup: Ctrl-C at first prompt keeps cwd \$HOME" sc_ctrl_c_during_load ctrlc
 check "startup: does not cd when started outside \$HOME" sc_start_elsewhere elsewhere
 check "startup: without plugins the shell works and prints one hint, no network" sc_absent absent
-check "nothing is written to ZDOTDIR; history and zcompdump go to \$XDG_CACHE_HOME/zsh" sc_zdotdir_untouched zdot
+check "nothing is written to ZDOTDIR; history goes to \$XDG_STATE_HOME/zsh, zcompdump to \$XDG_CACHE_HOME/zsh" sc_zdotdir_untouched zdot
+check "startup with ZDOTDIR already set keeps zsh files under the default XDG folders" sc_zdotdir_preset
+check "PATH: nested login shells add no duplicates and clean inherited ones" sc_path_unique
 for when in immediate loaded; do
   check "backspace deletes [$when]" sc_backspace bs $when
   check "backspace after Esc then a [$when]" sc_backspace_after_esc_a bsesc $when
@@ -477,8 +505,9 @@ for when in immediate loaded; do
   check "Backspace in normal mode moves left [$when]" sc_backspace_normal_mode bsnm $when
   check "Down CSI \\e[B moves to newer [$when]" sc_down dncsi $when csi "$DOWN_CSI"
   check "Down SS3 \\eOB moves to newer [$when]" sc_down dnss3 $when ss3 "$DOWN_SS3"
-  check "^k prefix search [$when]" sc_ctrl_k ck $when
-  check "^j prefix search forward [$when]" sc_ctrl_j cj $when
+  check "^p prefix search [$when]" sc_ctrl_p cp $when
+  check "^n prefix search forward [$when]" sc_ctrl_n cn $when
+  check "^j (line feed) runs command [$when]" sc_line_feed lf $when
   check "Enter runs command [$when]" sc_enter en $when
   check "Ctrl-C clears the line [$when]" sc_ctrl_c_clears cc $when
   check "focus in/out bytes keep insert mode and Backspace works [$when]" sc_focus_events fo $when

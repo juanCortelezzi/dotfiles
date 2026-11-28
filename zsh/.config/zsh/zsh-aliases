@@ -5,48 +5,44 @@ alias ls="ls -lhG --color --group-directories-first -A -v"
 alias cp="cp -i"
 alias mv="mv -i"
 alias df='df -h'
-alias du='du -hs'
+alias du='du -h'
 alias free='free -hm'
-alias path='print -rl -- $path | sort'
-# alias pan="pandoc --pdf-engine=xelatex --highlight-style=zenburn --filter pandoc-crossref --template=eisvogel -s"
+alias path='print -rl -- $path'
 alias k="kubectl"
-alias wget="wget --hsts-file=\"$XDG_DATA_HOME/wget-hsts\""
 alias pn="pnpm"
 alias g='git'
 
 function extract {
-  if [ -z "$1" ]; then
-      # display usage if no parameters given
-      echo "Usage: extract <path/file_name>.<zip|rar|bz2|gz|tar|tbz2|tgz|Z|7z|xz|ex|tar.bz2|tar.gz|tar.xz>"
-      echo "       extract <path/file_name_1.ext> [path/file_name_2.ext] [path/file_name_3.ext]"
-      return 1
+  if (( $# == 0 )); then
+    print -r -- "Usage: extract <path/file_name>.<zip|rar|bz2|gz|tar|tbz2|tgz|Z|7z|xz|zst|exe|tar.bz2|tar.gz|tar.xz|tar.zst>"
+    print -r -- "       extract <path/file_name_1.ext> [path/file_name_2.ext] [path/file_name_3.ext]"
+    return 1
   fi
 
-  for n in $@
-  do
-    if [ ! -f "$n" ] ; then
-        echo "'$n' - file does not exist"
-        return 1
+  local n f rc=0
+  for n in "$@"; do
+    if [[ ! -f $n ]]; then
+      print -ru2 -- "extract: '$n' - file does not exist"
+      return 1
     fi
   done
 
-  for n in $@
-  do
-    case "${n%,}" in
-      *.tar.bz2|*.tar.gz|*.tar.xz|*.tbz2|*.tgz|*.txz|*.tar) tar xvf "$n" ;;
-      *.lzma) unlzma ./"$n" ;;
-      *.bz2) bunzip2 ./"$n" ;;
-      *.rar) unrar x -ad ./"$n" ;;
-      *.gz) gunzip ./"$n" ;;
-      *.zip) unzip ./"$n" ;;
-      *.z) uncompress ./"$n" ;;
-      *.7z|*.arj|*.cab|*.chm|*.deb|*.dmg|*.iso|*.lzh|*.msi|*.rpm|*.udf|*.wim|*.xar) 7z x ./"$n" ;;
-      *.xz) unxz ./"$n" ;;
-      *.exe) cabextract ./"$n" ;;
-      *)
-        echo "extract: '$n' - unknown archive method"
-        return 1
-      ;;
-    esac
+  for n in "$@"; do
+    [[ $n == /* ]] && f=$n || f=./$n
+    case ${n%,} in
+      *.tar.bz2|*.tar.gz|*.tar.xz|*.tar.zst|*.tbz2|*.tgz|*.txz|*.tzst|*.tar) tar xvf "$f" ;;
+      *.lzma) unlzma "$f" ;;
+      *.bz2) bunzip2 "$f" ;;
+      *.rar) unrar x -ad "$f" ;;
+      *.gz) gunzip "$f" ;;
+      *.zip) unzip "$f" ;;
+      *.Z|*.z) uncompress "$f" ;;
+      *.7z|*.arj|*.cab|*.chm|*.deb|*.dmg|*.iso|*.lzh|*.msi|*.rpm|*.udf|*.wim|*.xar) 7z x "$f" ;;
+      *.xz) unxz "$f" ;;
+      *.zst) unzstd "$f" ;;
+      *.exe) cabextract "$f" ;;
+      *) print -ru2 -- "extract: '$n' - unknown archive method"; false ;;
+    esac || rc=1
   done
+  return rc
 }
