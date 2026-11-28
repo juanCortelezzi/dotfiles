@@ -1,13 +1,5 @@
----@param client vim.lsp.Client
 ---@param bufnr integer
-local function on_attach(client, bufnr)
-  if
-    client:supports_method("textDocument/codeLens", bufnr)
-    and vim.bo[bufnr].buftype == ""
-  then
-    vim.lsp.codelens.enable(true, { bufnr = bufnr })
-  end
-
+local function on_attach(bufnr)
   local keymap = vim.keymap.set
 
   keymap(
@@ -108,8 +100,7 @@ return {
       vim.api.nvim_create_autocmd("LspAttach", {
         group = vim.api.nvim_create_augroup("user.lsp", { clear = true }),
         callback = function(event)
-          local client = assert(vim.lsp.get_client_by_id(event.data.client_id))
-          on_attach(client, event.buf)
+          on_attach(event.buf)
         end,
       })
 
@@ -125,10 +116,6 @@ return {
         },
         root_markers = { "mix.exs", ".git" },
       }
-
-      vim.lsp.config("lua_ls", {
-        settings = { Lua = { codeLens = { enable = false } } },
-      })
 
       vim.lsp.config.tailwindcss = {
         settings = {
