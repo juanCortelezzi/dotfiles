@@ -1,0 +1,10 @@
+{
+  "theme": "auto",
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "autoMemoryEnabled": false,
+  "autoDreamEnabled": false
+}
